@@ -6,7 +6,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
-      - name: Setup desktop and keep alive 6h
+      - name: Install desktop packages
         run: |
           set -e
           sudo apt-get update -qq
@@ -15,7 +15,8 @@ jobs:
           curl -sSL -o cloudflared \
             https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
           chmod +x cloudflared
-
+      - name: Start desktop
+        run: |
           export DISPLAY=:99
           nohup Xvfb :99 -screen 0 1280x720x24 -ac +extension GLX +render -noreset > /tmp/xvfb.log 2>&1 &
           sleep 2
@@ -27,7 +28,8 @@ jobs:
           sleep 2
           nohup xterm -display :99 > /tmp/xterm.log 2>&1 &
           echo "desktop started: display=:99 vnc=5900 novnc=6080"
-
+      - name: Expose noVNC through Cloudflare tunnel
+        run: |
           nohup ./cloudflared tunnel --url http://localhost:6080 > /tmp/cf.log 2>&1 &
           URL=""
           for i in $(seq 1 60); do
@@ -36,8 +38,14 @@ jobs:
             sleep 2
           done
           echo "PUBLIC_URL=$URL" | tee -a "$GITHUB_STEP_SUMMARY"
-          echo "PUBLIC_URL=$URL"
-
+          echo "$URL" > public_url.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-url
+          path: public_url.txt
+          retention-days: 1
+      - name: Keep alive
+        run: |
           for i in $(seq 1 216); do
             echo "alive $i $(date -u +%H:%M:%S)"
             sleep 100
