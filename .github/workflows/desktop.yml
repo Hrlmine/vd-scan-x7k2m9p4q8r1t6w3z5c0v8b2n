@@ -44,6 +44,18 @@ jobs:
           name: desktop-url
           path: public_url.txt
           retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desktop-debug
+          path: |
+            /tmp/cf.log
+            /tmp/apt.log
+            /tmp/xvfb.log
+            /tmp/openbox.log
+            /tmp/x11vnc.log
+            /tmp/websockify.log
+          retention-days: 1
       - name: Keep alive
         run: |
           for i in $(seq 1 216); do
