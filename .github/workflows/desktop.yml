@@ -12,9 +12,7 @@ jobs:
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
             xvfb openbox x11vnc novnc websockify xterm > /tmp/apt.log 2>&1
-          curl -sSL -o cloudflared \
-            https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
-          chmod +x cloudflared
+          npm install -g localtunnel > /tmp/npm.log 2>&1
       - name: Start desktop
         run: |
           export DISPLAY=:99
@@ -30,10 +28,10 @@ jobs:
           echo "desktop started: display=:99 vnc=5900 novnc=6080"
       - name: Expose noVNC through Cloudflare tunnel
         run: |
-          nohup ./cloudflared tunnel --url http://localhost:6080 > /tmp/cf.log 2>&1 &
+          nohup lt --port 6080 > /tmp/lt.log 2>&1 &
           URL=""
           for i in $(seq 1 60); do
-            URL=$(grep -oE 'https://[a-zA-Z0-9-]+\.trycloudflare\.com' /tmp/cf.log | head -1 || true)
+            URL=$(grep -oE 'https://[a-zA-Z0-9-]+\.loca\.lt' /tmp/lt.log | head -1 || true)
             if [ -n "$URL" ]; then break; fi
             sleep 2
           done
@@ -49,7 +47,8 @@ jobs:
         with:
           name: desktop-debug
           path: |
-            /tmp/cf.log
+            /tmp/lt.log
+            /tmp/npm.log
             /tmp/apt.log
             /tmp/xvfb.log
             /tmp/openbox.log
